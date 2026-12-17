@@ -15,11 +15,11 @@ class CoxModel:
     """
 
     PROGNOSIS_DESCRIPTIONS = {
-        "Excellent Prognosis": "≥85% 5-year survival; resembles KLASS function-preserving cases.",
-        "Good Prognosis": "70–85% survival with favorable nodal profile.",
-        "Moderate Prognosis": "50–70% survival; careful surveillance recommended.",
-        "Poor Prognosis": "30–50% survival; consider intensified adjuvant plans.",
-        "Very Poor Prognosis": "<30% survival; aligns with aggressive biology.",
+        "Excellent Prognosis": "Model output of at least 85% 5-year survival.",
+        "Good Prognosis": "Model output of 70–85% 5-year survival.",
+        "Moderate Prognosis": "Model output of 50–70% 5-year survival.",
+        "Poor Prognosis": "Model output of 30–50% 5-year survival.",
+        "Very Poor Prognosis": "Model output below 30% 5-year survival.",
     }
 
     def __init__(self, config: dict[str, Any]):

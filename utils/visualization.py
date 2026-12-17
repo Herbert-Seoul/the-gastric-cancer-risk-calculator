@@ -306,7 +306,7 @@ def plot_calibration_curve(
     ax.set_xlabel("Predicted recurrence probability")
     ax.set_ylabel("Observed event rate")
     ax.set_title(
-        "Outcome Mismatch Analysis:\nRecurrence Model vs. Disease-Free Status",
+        "Illustrative Recurrence Model\nvs. Recorded Disease-Free Status",
         fontweight="bold",
         fontsize=11,
     )
@@ -317,8 +317,8 @@ def plot_calibration_curve(
     annotation_text = (
         f"Brier Score = {brier:.3f}\n"
         f"(95% CI: {ci_lower:.3f}–{ci_upper:.3f})\n"
-        f"(reflects endpoint mismatch:\n"
-        f"recurrence risk vs. DFS)"
+        f"Illustrative model,\n"
+        f"not calibrated"
     )
     ax.text(
         0.05,

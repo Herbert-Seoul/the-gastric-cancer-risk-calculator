@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Removed two citations from the heuristic model that could not be found in
+  PubMed. The coefficients were chosen by the author and are not based on KLASS.
+- Corrected two wrong PubMed IDs in the README (KLASS-03 and KLASS-01).
+- The tumor location entered in the app was ignored and replaced by a random
+  draw. It is now used.
+- Withdrew the explanation that the poor calibration reflects an endpoint
+  mismatch, and the statement that TCGA lacks survival times. Both were wrong.
+- Marked the Han 2012 re-implementation as unverified: the examined-node
+  coefficient is implausible, and the baseline survival had been tuned on TCGA.
+- Replaced treatment-like wording in the prognosis descriptions.
+- Corrected example patients whose node counts did not match their N stage.
+- The app now rejects impossible node counts and mismatched N stages.
 - `GastricCancerRiskModel.calculate_risk` now raises `ValueError` on non-finite
   `tumor_size_cm` or lymph node ratio instead of silently emitting a NaN risk
   score (clinical-safety: fail loudly rather than propagate NaN downstream).
@@ -55,7 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Han 2012 Cox proportional hazards survival model implementation
   - 5-year and 10-year overall survival predictions
   - Baseline survival calibrated to published cohort statistics
-- KLASS-inspired heuristic recurrence model (educational demonstration)
+- Heuristic recurrence model with illustrative coefficients (educational demonstration)
 - TCGA STAD cohort validation pipeline
   - Variable harmonization via `Han2012VariableMapper`
   - Stage-informed imputation for missing surgical variables
@@ -76,5 +88,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Known Limitations
 - Baseline survival S₀(t) estimated, not from original publication
-- TCGA validation uses 100% imputed surgical variables
-- Brier score reflects endpoint mismatch (recurrence vs. DFS), not model failure
+- TCGA run uses imputed tumor size and node counts
+- The recurrence model is badly calibrated on TCGA (see Unreleased)

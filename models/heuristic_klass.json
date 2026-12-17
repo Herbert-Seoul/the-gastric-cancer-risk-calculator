@@ -1,8 +1,8 @@
 {
   "id": "heuristic_klass_v1",
-  "name": "Educational Demonstration Model (KLASS-inspired structure)",
-  "description": "Illustrative logistic regression model for teaching computational risk assessment. NOT clinically validated. Coefficients are pedagogical approximations inspired by published KLASS trial stage stratification patterns, not derived from formal model training.",
-  "citation": "Demonstration model by M.H. Dressler (2025). Structure inspired by: (1) Kim W, et al. Lancet. 2019;393(10178):1244-1253 (KLASS-02 trial); (2) Hyung WJ, et al. JAMA Surg. 2021;156(7):655-663 (KLASS risk patterns). NOT a reproduction of any published prediction model.",
+  "name": "Educational Demonstration Model (illustrative coefficients)",
+  "description": "Illustrative logistic regression model for teaching computational risk assessment. NOT clinically validated. All coefficients were chosen by the author for illustration. They are not derived from KLASS or any other publication.",
+  "citation": "Demonstration model by M.H. Dressler (2025). Not based on, and not a reproduction of, any published prediction model.",
   "development_status": "Uncalibrated educational tool - not for clinical use",
   "intercept": -2.25,
   "risk_floor": 0.02,

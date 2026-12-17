@@ -4,16 +4,16 @@
   "citation": "Han DS, et al. J Clin Oncol. 2012;30(31):3834-3840. DOI: 10.1200/JCO.2012.41.8343",
   "model_type": "cox",
   "outcome": "overall_survival",
-  "description": "Cox proportional hazards model predicting 5- and 10-year overall survival after D2 gastrectomy for gastric cancer. Based on 7,954 patients from Seoul National University Hospital.",
+  "description": "Cox proportional hazards model predicting 5- and 10-year overall survival after D2 gastrectomy for gastric cancer. Developed on 5,300 and internally validated on 2,654 patients from Seoul National University Hospital. This file is an unverified re-implementation.",
   "timepoints": [5, 10],
   "baseline_survival": {
-    "note": "Baseline survival S₀(t) not reported in original publication. Values calibrated to reproduce published cohort mean 5-year survival of 78.4% (Han et al., 2012, Figure 3). These are educational approximations requiring institutional validation.",
+    "note": "Placeholder values, tuned by hand until the mean prediction on TCGA (not on the original cohort) was about 78-80%. They do not reproduce the published nomogram. S₀(t) should be derived from the axes of the published nomogram.",
     "5_year_estimate": 0.52,
     "10_year_estimate": 0.43,
-    "calibration_source": "Adjusted to match published cohort-level survival (78.4% at 5 years)",
+    "calibration_source": "None (hand-tuned on TCGA)",
     "validation_status": "Uncalibrated - requires institutional recalibration before clinical use",
     "calibration_needed": true,
-    "calibration_method": "Empirical adjustment to match Han et al. 2012 Figure 3 cohort survival"
+    "calibration_method": "None; to be replaced"
   },
   "variables": {
     "age": {
@@ -87,7 +87,7 @@
       "coefficient": -0.0943,
       "unit": "count",
       "description": "Number of examined lymph nodes (protective factor: more examined = better prognosis)",
-      "clinical_note": "Coefficient is per node. Model assumes ≥15 nodes examined (inclusion criteria)"
+      "clinical_note": "UNVERIFIED: implausibly large as a per-node effect (15 vs 60 examined nodes changes predicted 5-year survival from 13.5% to 97% in the same patient). Check unit and value against the Cox table in the paper."
     }
   },
   "inclusion_criteria": {
@@ -99,7 +99,7 @@
   "performance": {
     "c_index_internal": 0.78,
     "c_index_external": 0.79,
-    "calibration": "Within 10% margin in both validation cohorts",
+    "calibration": "External cohort (Tokyo): within a 10% margin. Values refer to the original nomogram, not to this re-implementation",
     "superiority": "Outperforms AJCC TNM 7th edition (0.78 vs 0.69, p<0.001)"
   },
   "validation": {
@@ -107,7 +107,7 @@
     "external": "2,500 patients (Cancer Institute Ariake Hospital, Tokyo, Japan)"
   },
   "limitations": [
-    "Baseline survival S0(t) not explicitly provided in paper",
+    "Coefficients and baseline survival not yet verified against the paper",
     "Model assumes Eastern population (Korean/Japanese)",
     "Not recalibrated for Western populations",
     "Does not account for adjuvant chemotherapy",

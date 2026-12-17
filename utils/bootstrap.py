@@ -5,7 +5,6 @@ for prediction metrics, enabling uncertainty quantification in model
 performance evaluation.
 
 Author: Maximilian Dressler
-Purpose: Statistical rigor for PhD portfolio validation
 """
 
 from __future__ import annotations

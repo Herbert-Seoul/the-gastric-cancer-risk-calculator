@@ -4,19 +4,18 @@
 ![Status](https://img.shields.io/badge/status-educational%20demo-yellow)
 ![Validation](https://img.shields.io/badge/clinical%20validation-NOT%20VALIDATED-red)
 ![License](https://img.shields.io/badge/license-MIT-green)
-![CI](https://github.com/Herbert-Research/the-gastric-cancer-risk-calculator/actions/workflows/ci.yml/badge.svg?branch=main)
 ![Coverage](https://img.shields.io/badge/coverage-92%25-brightgreen)
 
 ⚠️ **EDUCATIONAL USE ONLY - NOT FOR CLINICAL DECISION MAKING** ⚠️
 
-Computational framework for integrating AJCC TNM staging with established Cox proportional hazards nomograms (Han et al., 2012) to generate dual-endpoint risk assessments for post-gastrectomy patients.
+Teaching demo that combines an illustrative recurrence score with an **unverified re-implementation** of a published survival nomogram (Han et al., 2012). Neither model gives usable patient-level probabilities.
 
 ## Executive Summary
 
-  - **Synthesizes** a dual-model architecture combining heuristic recurrence risk stratification with formally validated survival nomograms.
-  - **Demonstrates** validation workflows on the TCGA PanCanAtlas stomach adenocarcinoma (STAD) cohort (n=436) as a methodological example with fully imputed surgical variables.
+  - **Combines** an illustrative recurrence score with an unverified re-implementation of the Han 2012 nomogram.
+  - **Demonstrates** validation workflows on the TCGA PanCanAtlas stomach adenocarcinoma (STAD) cohort (n=436) as a methodological example. Tumor size and node counts are imputed for all patients.
   - **Quantifies** the actuarial impact of surgical quality by modeling sensitivity to lymph node yield (stage migration effect).
-  - **Exports** calibrated risk profiles, survival functions, and cohort-level audit figures designed for clinical research review.
+  - **Exports** risk profiles and cohort-level figures. The outputs are not calibrated.
 
 ## Analytical Framework vs. Model Validation
 
@@ -37,8 +36,8 @@ clinical risk model development:
 
 Due to TCGA data limitations (genomic focus, missing surgical variables):
 
-1. ❌ **True External Validation** - 100% variable imputation precludes valid 
-   calibration assessment
+1. ❌ **True External Validation** - tumor size and node counts are imputed for
+   all patients, and the re-implementation itself is not verified
 2. ❌ **Patient-Specific Prediction Accuracy** - Predictions are stage-typical, 
    not individualized
 3. ❌ **Clinical Decision Support Readiness** - See deployment checklist for 
@@ -46,38 +45,39 @@ Due to TCGA data limitations (genomic focus, missing surgical variables):
 
 ### Interpretation of Brier Score (0.502)
 
-The observed Brier score of 0.502 (worse than random) reflects **methodological 
-discord**, not model failure:
+The Brier score of 0.502 means that the illustrative recurrence model is **badly
+calibrated** on this cohort:
 
-| Factor | Impact |
+| Observation | Value |
 |--------|--------|
-| Endpoint mismatch | Model predicts recurrence; TCGA provides disease-free survival |
-| Variable imputation | 100% of key predictors estimated from stage |
-| Cohort composition | TCGA enriched for advanced stages (genomic selection) |
+| Mean predicted recurrence risk | 73% |
+| Patients with a recorded recurrence or progression | 46 of 256 (18%) |
+| Brier score of always predicting 18% | 0.147 |
 
-This result is **scientifically valuable** as a demonstration of why endpoint 
-harmonization is critical in translational research.
+The coefficients were chosen by hand, so this is not surprising. The comparison is
+also crude, because it ignores how long each patient was followed.
+
+Correction: earlier versions explained the result with an "endpoint mismatch" and
+said that the TCGA status includes deaths from any cause. That was wrong. In the
+TCGA file, 33 of the 212 patients recorded as disease-free had died.
 
 ## Scientific Context and Objectives
 
-Standardized D2 gastrectomy is the cornerstone of curative gastric cancer treatment, yet recurrence risk remains heterogeneous even within the same TNM stage. This repository establishes a computational testbed for linking established clinical priors (T-stage, N-stage, age, tumor size) to probabilistic outcomes. By implementing and validating published Cox models (e.g., *Han et al., JCO 2012*) alongside heuristic risk scores, this framework provides the "validation-first" evidence required to transition from static staging manuals to dynamic, personalized risk assessment.
+Standardized D2 gastrectomy is the cornerstone of curative gastric cancer treatment, yet recurrence risk remains heterogeneous even within the same TNM stage. This repository establishes a computational testbed for linking established clinical priors (T-stage, N-stage, age, tumor size) to probabilistic outcomes. It shows the steps involved. It does not provide evidence for personalized risk assessment.
 
 ## ⚠️ Critical Limitations & Validation Status
 
 **This implementation is designed for educational demonstration of computational risk modeling workflows. It is NOT validated for clinical use and requires substantial institutional recalibration before any patient-facing application.**
 
-### Limitation 1: Baseline Hazard Function Uncertainty
+### Limitation 1: The Nomogram Re-implementation Is Not Verified
 
-**Issue:** The Han et al. (2012) nomogram publication reports Cox regression coefficients but does not explicitly provide the baseline survival function S₀(t), which is required to convert linear predictors to absolute survival probabilities.
+**Coefficients:** They have not been checked against the Cox table of the paper. The effect of examined lymph nodes (−0.0943 per node) is implausibly strong: for the same pT4a patient with 10 positive nodes, predicted 5-year survival is 13.5% with 15 examined nodes and 97% with 60. An error in value or unit is likely.
 
-**Implementation Approach:** Baseline survival values (S₅=0.52, S₁₀=0.43) were empirically adjusted to reproduce the published cohort-level mean 5-year survival of 78.4% reported in the original validation study.
+**Baseline survival:** The values S₅=0.52 and S₁₀=0.43 were tuned by hand until the mean prediction **on TCGA** was about 78–80%. They do not come from the original cohort. Observed 5-year overall survival in TCGA is only about 38% (Kaplan-Meier, 18 patients still at risk at 60 months), so the predictions are far too high for that cohort.
 
-> 📄 **Detailed Documentation:** See [`docs/BASELINE_ESTIMATION.md`](docs/BASELINE_ESTIMATION.md) for complete methodological notes, mathematical derivations, and alternative estimation approaches.
+> 📄 See [`docs/BASELINE_ESTIMATION.md`](docs/BASELINE_ESTIMATION.md).
 
-**Impact:** 
-- Individual predictions may deviate from the validated nomogram's performance
-- The C-index (discrimination) is likely preserved, but absolute probabilities require institutional recalibration
-- External validation cohorts should be used to re-estimate S₀(t) for local populations
+**Impact:** The published performance of the nomogram does not carry over to this code. Do not interpret the survival percentages until coefficients and baseline have been checked against the paper.
 
 **Clinical Translation Requirement:** Before any clinical deployment, institutions must:
 1. Apply the model to a local D2 gastrectomy cohort with complete follow-up
@@ -86,21 +86,13 @@ Standardized D2 gastrectomy is the cornerstone of curative gastric cancer treatm
 
 ---
 
-### Limitation 2: Outcome Definition Mismatch
+### Limitation 2: Outcome Handling
 
-**Issue:** The heuristic recurrence model predicts 5-year recurrence risk, but TCGA provides only "disease-free status," which includes death from any cause (not just recurrence).
+**Issue:** The comparison uses the recorded disease-free status as a yes/no outcome and ignores follow-up time. Patients who were followed only briefly without recurrence count as recurrence-free. The status is also missing for many patients.
 
-**Methodological Discord:**
-- **Model output:** Probability of gastric cancer recurrence after curative resection
-- **TCGA ground truth:** Disease-free survival (includes non-cancer deaths, second primaries, treatment-related mortality)
-- **Consequence:** Poor calibration metrics (Brier score 0.502) reflect endpoint mismatch rather than model failure
+**Not used so far:** The TCGA file contains overall survival times for 435 of 440 patients. A proper check of the survival model would use these with censoring.
 
-**Scientific Value:** This discordance is *intentionally preserved* in the repository to demonstrate a common translational research challenge: validating surgical outcome models using genomic databases optimized for molecular characterization rather than surgical follow-up.
-
-**Interpretation:** The calibration analysis (Figure: `calibration_curve.png`) should be viewed as:
-- ✓ A demonstration of why endpoint harmonization is critical in model validation
-- ✓ Evidence that "disease-free survival" ≠ "recurrence" for calibration purposes
-- ✗ NOT a validation of the heuristic model's accuracy
+**Interpretation:** The calibration analysis (Figure: `calibration_curve.png`) shows that the illustrative model is badly calibrated. It is not a validation.
 
 ---
 
@@ -112,13 +104,13 @@ Standardized D2 gastrectomy is the cornerstone of curative gastric cancer treatm
 
 | Variable | Availability | Imputation Method |
 |----------|--------------|-------------------|
-| Tumor location (upper/middle/lower) | 0% | Epidemiological priors: 60% lower, 25% middle, 15% upper |
+| Tumor location (upper/middle/lower) | 96% | ICD-10 subsite; only for unspecific codes a random draw (60% lower, 25% middle, 15% upper) |
 | Tumor size | 0% | Stage-informed estimates: T1->2cm, T2->3.5cm, T3->5cm, T4->6.5cm |
-| Lymph node yield | 0% | Han 2012 cohort statistics by N-stage: N0->25, N1->28, N2->32, N3->35 |
+| Lymph node yield | 0% | Author's assumption by N-stage: N0->25, N1->28, N2->32, N3->35 |
 | Positive LN count | 0% | N-stage midpoint ranges: N1->2, N2->5, N3->11 |
 
 **Impact:**
-- **Population-level validation:** Appropriate ✓ (stage-stratified risk distributions align with clinical expectations)
+- **Population-level validation:** Not possible with imputed node counts
 - **Individual predictions:** Unreliable ✗ (all T2N1 patients receive identical imputed values)
 - **Clinical utility:** Limited to cohort-level auditing, not patient counseling
 
@@ -131,7 +123,7 @@ Standardized D2 gastrectomy is the cornerstone of curative gastric cancer treatm
 **Issue:** The recurrence risk model (`heuristic_klass_v1`) is a demonstration tool, not a clinically validated instrument.
 
 **Development Approach:**
-- Coefficients inspired by published KLASS trial summaries (Korean Laparoscopic Gastrointestinal Surgery Study)
+- Coefficients chosen by the author for illustration; not derived from KLASS or any other publication
 - Logistic regression structure with stage-based weights
 - No formal training dataset, cross-validation, or external validation
 - Risk thresholds (Low: <20%, Moderate: 20-40%, High: 40-60%, Very High: ≥60%) are arbitrary
@@ -315,7 +307,7 @@ where (x)⁺ = max(0, x) for age effect
 h(t|X) = h₀(t) · exp(β₁X₁ + β₂X₂ + ... + β₆X₆)
 
 where:
-h₀(t) = baseline hazard (imputed: S₀(5yr)=0.52, S₀(10yr)=0.43)
+h₀(t) = baseline hazard (placeholder: S₀(5yr)=0.52, S₀(10yr)=0.43)
 X = [age_category, sex, location, depth, metLN, examLN]
 ```
 
@@ -324,21 +316,20 @@ X = [age_category, sex, location, depth, metLN, examLN]
 S(t|X) = S₀(t)^exp(linear_predictor)
 ```
 
-**Published Performance (Han et al., 2012):**
-- C-index (internal): 0.78
-- C-index (external): 0.79
-- Calibration: Within 10% margin
+**Published Performance of the original nomogram (Han et al., 2012):**
+- C-index (internal, n=2,654): 0.78
+- C-index (external, n=2,500): 0.79
+- Calibration: within a 10% margin in the external cohort
 
 **Implementation Difference:** 
-- Original paper: Provides coefficients only
-- This implementation: Uses estimated S₀(t) calibrated to cohort mean
-- Impact: Absolute probabilities approximate; discrimination preserved
+- Coefficients and S₀(t) are not verified against the paper (see Limitation 1)
+- Impact: the published performance does not apply to this code
 
 ---
 
 ### Variable Imputation Methods
 
-**Tumor Location (ICD-10 code absent):**
+**Tumor Location (only if the ICD-10 subsite is unspecific):**
 ```python
 P(location) = {
   'lower': 0.60,   # Distal predominance
@@ -370,14 +361,14 @@ LN_ratio = {
 **Examined Lymph Nodes (surgical detail absent):**
 ```
 Examined_LN = {
-  N0: 25,  # Based on Han 2012 cohort
-  N1: 28,  # Mean examined nodes
-  N2: 32,  # by N-stage category
+  N0: 25,  # Author's assumption
+  N1: 28,
+  N2: 32,
   N3: 35
 }
 ```
 
-**Imputation Validation:** All imputation rules derived from published epidemiology and Han 2012 cohort descriptive statistics.
+**Source of these values:** The imputation values are the author's assumptions. They have not been traced to a publication.
 
 ---
 
@@ -389,28 +380,26 @@ Examined_LN = {
 |-------|--------|-------|----------------|
 | Heuristic (Recurrence) | Risk Distribution | Median: 86.6% | High-risk cohort (advanced stages) |
 | Heuristic (Recurrence) | Category Balance | 77% Very High Risk | Stage distribution: mostly T3-T4, N2-N3 |
-| Han 2012 (Survival) | Mean 5-yr Survival | 78-80%* | After baseline recalibration |
-| Han 2012 (Survival) | Prognosis Distribution | ~40% Excellent | More balanced after recalibration |
-
-*Values updated after Task 1.1 completion
+| Han 2012 re-implementation | Mean predicted 5-yr survival | 80.6% | Far above the observed value of about 38% |
+| Han 2012 re-implementation | Prognosis Distribution | 33% Excellent | Not interpretable, see Limitation 1 |
 
 ### Calibration Performance
 
 | Model | Endpoint | Brier Score | Interpretation |
 |-------|----------|-------------|----------------|
-| Heuristic | Disease-Free Status | 0.502 | Poor (outcome mismatch: recurrence vs. DFS) |
-| Han 2012 | Overall Survival | Not assessed | Requires time-to-event data (unavailable in TCGA) |
+| Heuristic | Disease-Free Status | 0.502 | Poor |
+| Han 2012 re-implementation | Overall Survival | Not assessed yet | TCGA contains survival times for 435 of 440 patients, so this can be done |
 
-**Note on Brier Score:** Random prediction = 0.25; Perfect prediction = 0.00. Score >0.25 indicates worse-than-random calibration, reflecting methodological discord between model objective (recurrence) and available outcome (disease-free survival including all-cause mortality).
+**Note on Brier Score:** Lower is better. Always predicting the observed rate of 18% would give 0.147, always predicting 50% would give 0.25.
 
 ### Correlation Analysis
 
 | Comparison | Pearson r | Interpretation |
 |------------|-----------|----------------|
-| Recurrence Risk vs. 5-yr Survival | -0.458 (95% CI: -0.512– -0.390) | Moderate inverse relationship (expected) |
+| Recurrence Risk vs. 5-yr Survival | -0.456 (95% CI: -0.510– -0.390) | Moderate inverse relationship |
 
 **Expected:** Strong negative correlation (r < -0.7) if both models predict same outcome  
-**Observed:** Moderate correlation suggests different information captured (recurrence-specific vs. overall survival)
+**Observed:** Moderate correlation. The two models weigh the same stage information very differently; neither is calibrated.
 
 ---
 
@@ -418,37 +407,37 @@ Examined_LN = {
 
 | Study | Model | Cohort | C-index | Calibration |
 |-------|-------|--------|---------|-------------|
-| Han et al. 2012 (Original) | Cox (OVS) | n=7,954 | 0.78 | Within 10% |
-| Han et al. 2012 (Validation) | Cox (OVS) | n=2,500 (Japan) | 0.79 | Within 10% |
-| **This Implementation** | Cox (OVS) | n=436 (TCGA) | 0.488 (vs. DFS proxy) | Not assessed |
-| **This Implementation** | Heuristic (RFS) | n=436 (TCGA) | Not assessed | 0.502 (poor) |
+| Han et al. 2012 (Internal validation) | Cox (OVS) | n=2,654 (SNUH) | 0.78 | Close to observed survival |
+| Han et al. 2012 (External validation) | Cox (OVS) | n=2,500 (Japan) | 0.79 | Within 10% |
+| **This Implementation** | Cox (OVS) | n=256, 46 events (TCGA) | AUC 0.49 against recorded disease-free status; no better than chance | Not assessed |
+| **This Implementation** | Heuristic (RFS) | n=256, 46 events (TCGA) | Not assessed | Brier score 0.502 (poor) |
 
 OVS = Overall Survival; RFS = Recurrence-Free Survival
 
 **Key Differences:**
-1. Outcome mismatch: Published model validated on OS; this validation uses DFS
-2. Baseline survival: Published S₀(t) unavailable; implementation uses estimates
-3. Cohort composition: TCGA enriched for advanced stages (genomic focus)
-4. Data quality: 100% imputation vs. 0% in original cohorts
+1. Verification: Coefficients and baseline survival have not been checked against the paper
+2. Outcome: The original model was validated on overall survival with follow-up time; this comparison uses a yes/no status
+3. Node counts, which drive the model, are imputed for all TCGA patients
+4. TCGA mixes several AJCC editions and includes patients with metastases
 
 ---
 
 ## Example Output
 
-Executing the pipeline generates clinically interpretable risk profiles for individual patients alongside a full cohort-level validation. The verbose output below demonstrates the tool's end-to-end analytical capability:
+Shortened console output of the pipeline. The percentages are illustrative and must not be interpreted clinically:
 
 ```text
 Gastric Cancer Risk Calculator (Dual Model)
 ============================================================
 Data path: data\tcga_2018_clinical_data.tsv
 Output directory: /path/to/gastric-cancer-risk-calculator
-Recurrence model: heuristic_klass_v1 – Educational Demonstration Model (KLASS-inspired structure)
+Recurrence model: heuristic_klass_v1 – Educational Demonstration Model (illustrative coefficients)
 Survival model: Han 2012 D2 Gastrectomy Nomogram
 
 Patient A - Early Stage
   Stage: T1N0
   5-Year Recurrence Risk: 12.8% (Low Risk)
-  5-Year Survival: 91.4% (Excellent Prognosis)
+  5-Year Survival: 92.2% (Excellent Prognosis)
 
 Patient B - Moderate Stage
   Stage: T2N1
@@ -457,24 +446,24 @@ Patient B - Moderate Stage
 
 Patient C - Advanced Stage
   Stage: T3N2
-  5-Year Recurrence Risk: 94.3% (Very High Risk)
-  5-Year Survival: 65.9% (Good Prognosis)
+  5-Year Recurrence Risk: 92.9% (Very High Risk)
+  5-Year Survival: 82.1% (Good Prognosis)
 
 Patient D - Very Advanced
   Stage: T4N3
   5-Year Recurrence Risk: 95.0% (Very High Risk)
-  5-Year Survival: 52.0% (Moderate Prognosis)
+  5-Year Survival: 55.4% (Moderate Prognosis)
 
 ============================================================
 SENSITIVITY ANALYSIS: Impact of Lymph Node Yield
 ------------------------------------------------------------
-LN Yield = 10 -> Risk = 73.3%
-LN Yield = 15 -> Risk = 68.4%
-LN Yield = 20 -> Risk = 65.7%
-LN Yield = 25 -> Risk = 64.1%
-LN Yield = 30 -> Risk = 62.9%
-LN Yield = 35 -> Risk = 62.1%
-LN Yield = 40 -> Risk = 61.5%
+LN Yield = 10 -> Risk = 68.4%
+LN Yield = 15 -> Risk = 64.8%
+LN Yield = 20 -> Risk = 62.9%
+LN Yield = 25 -> Risk = 61.8%
+LN Yield = 30 -> Risk = 61.1%
+LN Yield = 35 -> Risk = 60.5%
+LN Yield = 40 -> Risk = 60.1%
 
 ============================================================
 Key Insight: Higher LN yield reduces estimated risk due to
@@ -499,23 +488,22 @@ Data Quality Assessment:
 ------------------------------------------------------------
   Tumor size imputed: 100.0% (stage-informed estimates)
   LN ratio imputed: 100.0% (N-stage-derived)
-  Tumor location imputed: 100.0% (epidemiological priors)
+  Tumor location imputed: 4.1% (otherwise from ICD-10 subsite)
 
 ⚠️  CRITICAL: >90% variable imputation detected.
    Predictions represent stage-typical, not patient-specific, risk.
    Suitable for cohort-level validation only.
 Brier score (recurrence model vs. DFS): 0.502 (95% CI: 0.461–0.538)
-⚠️  Note: Poor calibration reflects outcome mismatch, not model failure.
-    The model predicts recurrence; TCGA provides disease-free survival.
-    These are related but distinct clinical endpoints.
+⚠️  Note: The model is badly calibrated on this cohort. Its coefficients are
+    illustrative, and it predicts far more recurrences than were recorded.
+    Censored follow-up is not taken into account either.
 
 ============================================================
 ⚠️  HAN 2012 SURVIVAL MODEL - CALIBRATION STATUS
 ------------------------------------------------------------
-IMPORTANT: These predictions use estimated baseline survival
-S₀(t) calibrated to match published cohort statistics (Han 2012).
-Individual predictions may differ from validated nomogram performance.
-Institutional recalibration required before any clinical use.
+IMPORTANT: Unverified re-implementation. The coefficients have not been
+checked against the published table, and S₀(t) was tuned by hand on TCGA.
+The percentages below must not be interpreted.
 ============================================================
 
 ============================================================
@@ -523,24 +511,24 @@ HAN 2012 SURVIVAL MODEL SUMMARY
 ------------------------------------------------------------
 5-Year Survival:
   Mean:   80.6%
-  Median: 82.1%
+  Median: 81.7%
   Range:  55.3% to 94.7%
 
 10-Year Survival:
   Mean:   75.8%
-  Median: 77.5%
+  Median: 77.1%
   Range:  46.5% to 93.2%
 
 Prognosis Categories:
-  Good Prognosis: 244 (56.0%)
-  Excellent Prognosis: 143 (32.8%)
+  Good Prognosis: 243 (55.7%)
+  Excellent Prognosis: 144 (33.0%)
   Moderate Prognosis: 49 (11.2%)
 
-Correlation (Recurrence Risk vs Survival): -0.458 (95% CI: -0.512–-0.390)
+Correlation (Recurrence Risk vs Survival): -0.456 (95% CI: -0.510–-0.390)
   ⚠ Moderate inverse relationship
 
-Han 2012 C-index (vs. DFS proxy): 0.488
-  ⚠ Limited discrimination (expected with 100% imputation)
+Han 2012 AUC (vs. recorded disease-free status): 0.494
+  ⚠ No better than chance on this cohort
 
 Generated files:
   - risk_predictions.png
@@ -557,9 +545,9 @@ The framework automatically generates high-resolution audits for research review
 
   - `risk_predictions.png` – Individual patient risk stratification case studies.
   - `survival_predictions_han2012.png` – Cohort-level distribution of 5- and 10-year survival probabilities based on the Han et al. Cox model.
-  - `calibration_curve.png` – **Outcome Mismatch Analysis:** Demonstrates why endpoint harmonization is critical in translational research. The recurrence-focused heuristic model shows poor calibration (Brier score 0.502) against TCGA's disease-free survival endpoint, which includes non-cancer mortality. This figure illustrates a common challenge when validating surgical models using genomic databases. Poor calibration reflects methodological discord (recurrence vs. DFS) rather than model failure. See "Critical Limitations" section for full discussion.
+  - `calibration_curve.png` – Calibration of the illustrative recurrence model against the recorded disease-free status (Brier score 0.502, poor). See "Critical Limitations".
   - `sensitivity_analysis.png` – Visualization of how surgical quality (LN yield) impacts algorithmic risk scoring.
-  - `tcga_cohort_summary.png` – Heatmap of median risk stratified by TN stage, validating alignment with AJCC standards.
+  - `tcga_cohort_summary.png` – Heatmap of median risk stratified by TN stage, for illustration.
 
 ## Data Availability
 
@@ -631,13 +619,13 @@ Gastric Cancer Risk Calculator (Dual Model)
 ============================================================
 Data path: data/tcga_2018_clinical_data.tsv
 Output directory: /path/to/repository
-Recurrence model: heuristic_klass_v1 – Educational Demonstration Model (KLASS-inspired structure)
+Recurrence model: heuristic_klass_v1 – Educational Demonstration Model (illustrative coefficients)
 Survival model: Han 2012 D2 Gastrectomy Nomogram
 
 Patient A - Early Stage
   Stage: T1N0
   5-Year Recurrence Risk: 12.8% (Low Risk)
-  5-Year Survival: 91.4% (Excellent Prognosis)
+  5-Year Survival: 92.2% (Excellent Prognosis)
 
 Patient B - Moderate Stage
   Stage: T2N1
@@ -649,9 +637,9 @@ If your output matches this pattern, the installation is successful.
 
 ## Clinical Interpretation Notes
 
-  - **Educational Nature:** While the Han 2012 model is clinically validated, its implementation here is for educational demonstration of computational risk pipeline development.
+  - **Educational Nature:** The published Han 2012 nomogram was validated by its authors. This re-implementation is not verified and must not be treated as equivalent.
   - **Stage Migration:** The sensitivity analysis explicitly models the "Will Rogers phenomenon," where inadequate lymph node dissection falsely lowers the N-stage and thus under-estimates true risk.
-  - **Imputation:** Tumor location is often missing in genomic datasets; the model uses stage-informed epidemiological priors (distal vs. proximal prevalence) when direct ICD codes are absent.
+  - **Imputation:** Tumor location is often missing in genomic datasets; the model draws a location at random (60% lower, 25% middle, 15% upper) when neither a recorded location nor a specific ICD code is available.
 
 ## Repository Stewardship
 
@@ -685,7 +673,6 @@ If you use this framework for educational purposes, please cite:
 
 - TCGA Research Network for clinical data access  
 - Han DS, et al. for published Cox regression coefficients (J Clin Oncol. 2012)  
-- KLASS Study Group for gastric cancer staging insights  
 “The results presented here are in whole or part based upon data generated by the TCGA Research Network: https://www.cancer.gov/tcga.”
 
 ## Citations
@@ -695,8 +682,8 @@ If you use this framework for educational purposes, please cite:
   3. Gao J, Aksoy BA, Dogrusoz U, Dresdner G, Gross B, Sumer SO, Sun Y, Jacobsen A, Sinha R, Larsson E, Cerami E, Sander C, Schultz N. Integrative analysis of complex cancer genomics and clinical profiles using the cBioPortal. Sci Signal. 2013 Apr 2;6(269):pl1. doi: 10.1126/scisignal.2004088. PMID: 23550210; PMCID: PMC4160307.
   4. Liu J, Lichtenberg T, Hoadley KA, Poisson LM, Lazar AJ, Cherniack AD, Kovatich AJ, Benz CC, Levine DA, Lee AV, Omberg L, Wolf DM, Shriver CD, Thorsson V; Cancer Genome Atlas Research Network; Hu H. An Integrated TCGA Pan-Cancer Clinical Data Resource to Drive High-Quality Survival Outcome Analytics. Cell. 2018 Apr 5;173(2):400-416.e11. doi: 10.1016/j.cell.2018.02.052. PMID: 29625055; PMCID: PMC6066282.
   5. Kim W, Kim HH, Han SU, et al. Decreased Morbidity of Laparoscopic Distal Gastrectomy Compared With Open Distal Gastrectomy for Stage I Gastric Cancer: Short-term Outcomes From a Multicenter Randomized Controlled Trial (KLASS-01). Ann Surg. 2016 Jan;263(1):28-35. doi: 10.1097/SLA.0000000000001346. PMID: 26352529.
-  6. Hyung WJ, Yang HK, Han SU, et al. A Feasibility Study of Laparoscopic Total Gastrectomy for Clinical Stage I Gastric Cancer: A Prospective Multi-center Phase II Clinical Trial (KLASS 03). Gastric Cancer. 2019 Jan;22(1):214-222. doi: 10.1007/s10120-018-0864-4. PMID: 30091096.
-  7. Kim HH, Han SU, Kim MC, et al. Effect of Laparoscopic Distal Gastrectomy vs Open Distal Gastrectomy on Long-term Survival Among Patients With Stage I Gastric Cancer: The KLASS-01 Randomized Clinical Trial. JAMA Oncol. 2019 Apr 1;5(4):506-513. doi: 10.1001/jamaoncol.2018.6727. PMID: 30730552; PMCID: PMC6439897.
+  6. Hyung WJ, Yang HK, Han SU, et al. A Feasibility Study of Laparoscopic Total Gastrectomy for Clinical Stage I Gastric Cancer: A Prospective Multi-center Phase II Clinical Trial (KLASS 03). Gastric Cancer. 2019 Jan;22(1):214-222. doi: 10.1007/s10120-018-0864-4. PMID: 30128720.
+  7. Kim HH, Han SU, Kim MC, et al. Effect of Laparoscopic Distal Gastrectomy vs Open Distal Gastrectomy on Long-term Survival Among Patients With Stage I Gastric Cancer: The KLASS-01 Randomized Clinical Trial. JAMA Oncol. 2019 Apr 1;5(4):506-513. doi: 10.1001/jamaoncol.2018.6727. PMID: 30730546; PMCID: PMC6459124.
 
 
 

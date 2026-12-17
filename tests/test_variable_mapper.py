@@ -290,6 +290,19 @@ class TestFullPatientMapping:
         result = mapper.map_patient_from_dict(patient)
         assert result["location"] == "lower"
 
+    def test_recorded_location_is_used(self):
+        """A recorded location must never be replaced by a random draw."""
+        for location in ("Upper", "Middle", "Lower"):
+            patient = {"age": 60, "T_stage": "T3", "N_stage": "N1", "location": location}
+            results = {
+                Han2012VariableMapper.map_patient_from_dict(patient)["location"] for _ in range(20)
+            }
+            assert results == {location.lower()}
+
+    def test_unknown_location_is_rejected(self):
+        with pytest.raises(ValueError):
+            Han2012VariableMapper.map_tumor_location(location="antrum")
+
 
 class TestImputationFlags:
     """Test imputation flag tracking."""
@@ -301,12 +314,13 @@ class TestImputationFlags:
             "Sex": "Female",
             "positive_LN": 5,
             "total_LN": 30,
+            "location": "lower",
         }
         flags = Han2012VariableMapper.get_imputation_flags(patient)
 
         assert flags["age_available"] is True
         assert flags["sex_available"] is True
-        assert flags["location_imputed"] is True  # Always imputed for TCGA
+        assert flags["location_imputed"] is False
         assert flags["positive_ln_imputed"] is False
         assert flags["examined_ln_imputed"] is False
 

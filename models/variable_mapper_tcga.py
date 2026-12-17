@@ -66,9 +66,12 @@ class Han2012VariableMapper:
         return "male"
 
     @staticmethod
-    def map_tumor_location(icd_code: str | None = None) -> str:
+    def map_tumor_location(icd_code: str | None = None, location: str | None = None) -> str:
         """
-        Estimate tumor location (upper/middle/lower third) from ICD-10 code.
+        Return the tumor location (upper/middle/lower third).
+
+        An explicitly recorded ``location`` always wins. Otherwise the location is
+        estimated from the ICD-10 code.
 
         If ICD-10 code is available, infer from site:
         - C16.0 (cardia): upper
@@ -86,6 +89,12 @@ class Han2012VariableMapper:
 
         Note: Uses a seeded RNG for reproducible imputation.
         """
+        if location is not None and not pd.isna(location):
+            location_str = str(location).strip().lower()
+            if location_str not in ("upper", "middle", "lower"):
+                raise ValueError(f"unknown tumor location: {location!r}")
+            return location_str
+
         if icd_code and not pd.isna(icd_code):
             icd_str = str(icd_code).strip().upper()
             if icd_str in ["C16.0", "C16.1"]:
@@ -203,8 +212,11 @@ class Han2012VariableMapper:
                 Number of positive lymph nodes (preferred over N_stage)
             - total_LN : int, optional
                 Total lymph nodes examined
+            - location : str, optional
+                Recorded tumor location ('upper', 'middle', 'lower')
             - icd_10 : str, optional
-                ICD-10 code for tumor location (C16.x series)
+                ICD-10 code for tumor location (C16.x series), used if
+                ``location`` is missing
 
         Returns
         -------
@@ -222,8 +234,8 @@ class Han2012VariableMapper:
         -----
         **Imputation:** When surgical variables are missing (common in TCGA):
 
-        - Tumor location: Sampled from epidemiological distribution
-          (60% lower, 25% middle, 15% upper)
+        - Tumor location: Taken from the ICD-10 subsite where it is specific;
+          otherwise sampled (60% lower, 25% middle, 15% upper)
         - Positive LN count: Estimated from N-stage midpoint ranges
         - Examined LN count: Estimated from Han 2012 cohort statistics
 
@@ -255,7 +267,9 @@ class Han2012VariableMapper:
         han_patient = {
             "age": Han2012VariableMapper.map_age_category(age),
             "sex": Han2012VariableMapper.map_sex(sex),
-            "location": Han2012VariableMapper.map_tumor_location(icd_10),
+            "location": Han2012VariableMapper.map_tumor_location(
+                icd_10, patient_dict.get("location")
+            ),
             "depth_of_invasion": Han2012VariableMapper.map_depth_of_invasion(t_stage),
             "metastatic_lymph_nodes": Han2012VariableMapper.map_metastatic_lymph_nodes(
                 n_stage, positive_ln
@@ -278,11 +292,19 @@ class Han2012VariableMapper:
         sex = patient_dict.get("sex", patient_dict.get("Sex"))
         positive_ln = patient_dict.get("positive_LN")
         examined_ln = patient_dict.get("total_LN")
+        location = patient_dict.get("location")
+        icd_10 = patient_dict.get("icd_10")
+        location_known = (location is not None and not pd.isna(location)) or (
+            icd_10 is not None
+            and not pd.isna(icd_10)
+            and str(icd_10).strip().upper()
+            in {"C16.0", "C16.1", "C16.2", "C16.3", "C16.4", "C16.5", "C16.6"}
+        )
 
         return {
             "age_available": patient_dict.get("age") is not None,
             "sex_available": sex is not None and not pd.isna(sex),
-            "location_imputed": True,  # Always imputed for TCGA data
+            "location_imputed": not location_known,
             "positive_ln_imputed": positive_ln is None or pd.isna(positive_ln),
             "examined_ln_imputed": examined_ln is None or pd.isna(examined_ln),
         }

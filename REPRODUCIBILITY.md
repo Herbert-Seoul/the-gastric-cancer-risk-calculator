@@ -88,7 +88,7 @@ Get-FileHash data\tcga_2018_clinical_data.tsv -Algorithm SHA256 | Select-Object 
 DBB2106F7DD4A2642109B1CECDA25D2203CBD3BB5F32DBAA548BEC1469B7127A
 ```
 
-If the hash does not match, please re-download the data from the original source (see `data/README.md`).
+The hash refers to the file with LF line endings and without a final newline. If it does not match after accounting for this, please re-download the data from the original source (see `data/README.md`).
 
 ### Data File Specifications
 
@@ -97,7 +97,7 @@ If the hash does not match, please re-download the data from the original source
 | File | `data/tcga_2018_clinical_data.tsv` |
 | Format | Tab-separated values (TSV) |
 | Encoding | UTF-8 |
-| Rows | 443 (including header) |
+| Rows | 441 (including header) |
 | Columns | 60 clinical variables |
 | Source | TCGA STAD 2018 |
 
@@ -152,8 +152,8 @@ Due to platform-specific font rendering and floating-point variations, PNG file 
 | Metric | Expected Value | 95% CI |
 |--------|----------------|--------|
 | Brier Score (recurrence vs. DFS) | 0.502 | [0.461, 0.538] |
-| Pearson Correlation (survival vs. recurrence) | -0.458 | [-0.512, -0.390] |
-| Han 2012 C-index (vs. DFS proxy) | 0.488 | — |
+| Pearson Correlation (survival vs. recurrence) | -0.456 | [-0.510, -0.390] |
+| Han 2012 AUC (vs. recorded disease-free status) | 0.494 | — |
 | Cohort Size (after QC) | 436 patients | — |
 
 Correlation computed using dataset hash `DBB2106F7DD4A2642109B1CECDA25D2203CBD3BB5F32DBAA548BEC1469B7127A` with seed 42.
@@ -201,7 +201,7 @@ pytest tests/ -v --cov --cov-report=term-missing --cov-report=html
 
 **Expected Coverage:**
 - Overall: ≥70%
-- `risk_calculator.py`: ≥53% (see Phase 1 improvements for target of 85%)
+- `risk_calculator.py`: ≥53%
 - `models/cox_model.py`: ≥85%
 - `utils/visualization.py`: ≥80%
 

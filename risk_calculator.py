@@ -64,12 +64,12 @@ except ImportError:
 
 DEFAULT_CONFIG_PAYLOAD = {
     "id": "heuristic_klass_v1",
-    "name": "KLASS-inspired heuristic (logistic form)",
+    "name": "Illustrative heuristic (logistic form)",
     "description": (
         "Educational logistic model using TN stage, age, tumor size, and LN ratio heuristics. "
         "Calibrate or replace with institution-specific coefficients for production use."
     ),
-    "citation": "Placeholder heuristics by M.H. Dressler (2025), inspired by KLASS literature summaries.",
+    "citation": "Placeholder heuristics by M.H. Dressler (2025). Not based on any publication.",
     "intercept": -2.25,
     "risk_floor": 0.02,
     "risk_ceiling": 0.95,
@@ -609,10 +609,9 @@ def print_survival_summary(results_df: pd.DataFrame) -> None:
     logger.info("=" * 60)
     logger.info("⚠️  HAN 2012 SURVIVAL MODEL - CALIBRATION STATUS")
     logger.info("-" * 60)
-    logger.info("IMPORTANT: These predictions use estimated baseline survival")
-    logger.info("S₀(t) calibrated to match published cohort statistics (Han 2012).")
-    logger.info("Individual predictions may differ from validated nomogram performance.")
-    logger.info("Institutional recalibration required before any clinical use.")
+    logger.info("IMPORTANT: Unverified re-implementation. The coefficients have not been")
+    logger.info("checked against the published table, and S₀(t) was tuned by hand on TCGA.")
+    logger.info("The percentages below must not be interpreted.")
     logger.info("=" * 60)
 
     logger.info("")
@@ -689,6 +688,7 @@ def run_example_patients(
             "tumor_size_cm": 2.0,
             "positive_LN": 0,
             "total_LN": 20,
+            "location": "lower",
         },
         {
             "name": "Patient B - Moderate Stage",
@@ -699,6 +699,7 @@ def run_example_patients(
             "tumor_size_cm": 3.5,
             "positive_LN": 2,
             "total_LN": 25,
+            "location": "lower",
         },
         {
             "name": "Patient C - Advanced Stage",
@@ -707,8 +708,9 @@ def run_example_patients(
             "age": 68,
             "Sex": "Female",
             "tumor_size_cm": 5.0,
-            "positive_LN": 8,
+            "positive_LN": 5,
             "total_LN": 30,
+            "location": "lower",
         },
         {
             "name": "Patient D - Very Advanced",
@@ -719,6 +721,7 @@ def run_example_patients(
             "tumor_size_cm": 6.5,
             "positive_LN": 15,
             "total_LN": 32,
+            "location": "lower",
         },
     ]
 
@@ -754,7 +757,7 @@ def run_sensitivity_analysis(
         "N_stage": "N1",
         "age": 60,
         "tumor_size_cm": 3.0,
-        "positive_LN": 3,
+        "positive_LN": 2,
         "total_LN": 15,
     }
 
@@ -772,7 +775,7 @@ def run_sensitivity_analysis(
     plt.xlabel("Total Lymph Nodes Retrieved", fontsize=12)
     plt.ylabel("5-Year Recurrence Risk (%)", fontsize=12)
     plt.title(
-        "Impact of Lymph Node Yield on Risk Prediction\n(Patient: T2N1, 3 positive nodes)",
+        "Impact of Lymph Node Yield on Risk Prediction\n(Patient: T2N1, 2 positive nodes)",
         fontsize=14,
         fontweight="bold",
     )
@@ -1001,12 +1004,13 @@ def analyze_tcga_cohort(
     Notes
     -----
     **Data Quality Warning:** TCGA clinical data requires 100% imputation for
-    surgical variables (tumor size, LN counts, tumor location). Predictions
-    represent stage-typical risk, not patient-specific estimates.
+    tumor size and LN counts. Tumor location comes from the ICD-10 subsite for
+    most patients. Predictions represent stage-typical risk, not
+    patient-specific estimates.
 
     **Calibration Interpretation:** The Brier score assesses recurrence
-    predictions against disease-free survival outcomes. Poor calibration
-    reflects endpoint mismatch, not model failure.
+    predictions against the recorded disease-free status. The model is badly
+    calibrated here because its coefficients are illustrative.
 
     See Also
     --------
@@ -1083,7 +1087,17 @@ def analyze_tcga_cohort(
     logger.info("-" * 60)
     logger.info("  Tumor size imputed: %.1f%% (stage-informed estimates)", tumor_imputed_pct)
     logger.info("  LN ratio imputed: %.1f%% (N-stage-derived)", ln_imputed_pct)
-    logger.info("  Tumor location imputed: 100.0% (epidemiological priors)")
+    if "survival_imputations" in cohort_results.columns:
+        location_imputed_pct = (
+            cohort_results["survival_imputations"]
+            .map(lambda flags: bool(flags.get("location_imputed", True)))
+            .mean()
+            * 100
+        )
+        logger.info(
+            "  Tumor location imputed: %.1f%% (otherwise from ICD-10 subsite)",
+            location_imputed_pct,
+        )
 
     if tumor_imputed_pct > 90:
         logger.warning("")
@@ -1107,9 +1121,9 @@ def analyze_tcga_cohort(
             brier_ci_low,
             brier_ci_high,
         )
-        logger.info("⚠️  Note: Poor calibration reflects outcome mismatch, not model failure.")
-        logger.info("    The model predicts recurrence; TCGA provides disease-free survival.")
-        logger.info("    These are related but distinct clinical endpoints.")
+        logger.info("⚠️  Note: The model is badly calibrated on this cohort. Its coefficients are")
+        logger.info("    illustrative, and it predicts far more recurrences than were recorded.")
+        logger.info("    Censored follow-up is not taken into account either.")
 
     if survival_model and "survival_5yr" in cohort_results.columns:
         survival_fig = plot_survival_predictions(cohort_results, output_dir, show_plots)
@@ -1131,11 +1145,11 @@ def analyze_tcga_cohort(
                     (1 - cindex_df["survival_5yr"]).to_numpy(),
                 )
                 logger.info("")
-                logger.info("Han 2012 C-index (vs. DFS proxy): %.3f", c_idx)
+                logger.info("Han 2012 AUC (vs. recorded disease-free status): %.3f", c_idx)
                 if c_idx > 0.65:
                     logger.info("  ✓ Acceptable discrimination despite imputed variables")
                 else:
-                    logger.info("  ⚠ Limited discrimination (expected with 100% imputation)")
+                    logger.info("  ⚠ No better than chance on this cohort")
 
     return generated_paths
 

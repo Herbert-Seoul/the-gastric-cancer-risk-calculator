@@ -3,7 +3,7 @@ Interactive Streamlit Demo: Gastric Cancer Risk Calculator
 
 This application provides an educational demonstration of risk stratification
 models for gastric cancer. It integrates:
-1. A heuristic recurrence risk model (KLASS-inspired structure)
+1. A heuristic recurrence risk model (illustrative coefficients chosen by the author)
 2. The Han 2012 Cox proportional hazards survival nomogram
 
 Author: Maximilian Dressler
@@ -249,6 +249,17 @@ with st.sidebar.expander("🔬 Advanced Parameters"):
     if total_ln < 15:
         st.warning("⚠️ Guideline recommends ≥15 lymph nodes for adequate staging")
 
+    if positive_ln > total_ln:
+        st.error("Positive lymph nodes cannot exceed the number examined.")
+        st.stop()
+
+    expected_n = (
+        "N0" if positive_ln == 0 else "N1" if positive_ln <= 2 else "N2" if positive_ln <= 6 else "N3"
+    )
+    if expected_n != n_stage:
+        st.error(f"{positive_ln} positive nodes correspond to {expected_n}, but {n_stage} is selected.")
+        st.stop()
+
     ln_ratio = positive_ln / total_ln if total_ln > 0 else 0.0
     st.metric("Lymph Node Ratio", f"{ln_ratio:.2%}")
 
@@ -303,6 +314,7 @@ if survival_model and COX_MODEL_AVAILABLE:
     han_patient = {
         "age": age,
         "Sex": sex,
+        "location": tumor_location,
         "T_stage": t_stage,
         "N_stage": n_stage,
         "positive_LN": positive_ln,
@@ -554,16 +566,21 @@ with tab3:
 
             **Outcome:** Overall Survival (5-year and 10-year)
 
-            **Development Cohort:** 7,954 patients from Seoul National University Hospital
+            **Cohort (SNUH):** 7,954 patients, split into 5,300 for training and
+            2,654 for internal validation
 
-            **C-Index:** 0.78 (internal validation)
+            **Published C-Index:** 0.78 (internal), 0.79 (external, Tokyo, n=2,500).
+            These values belong to the original nomogram, not to this re-implementation.
 
             ---
 
             #### ⚠️ Important Limitations
 
-            1. **Baseline Survival S₀(t)** was not published in the original paper and has
-               been estimated through calibration. These values require institutional validation.
+            1. **This re-implementation is not verified.** The coefficients have not been
+               checked against the published table, and the baseline survival S₀(t) was tuned
+               by hand. The effect of examined nodes is implausibly strong: for the same pT4a
+               patient with 10 positive nodes, predicted 5-year survival rises from 13.5%
+               (15 nodes examined) to 97% (60 nodes). Do not interpret the percentages.
 
             2. **Population Differences:** The model was developed in a Korean cohort and may
                not generalize directly to other populations.

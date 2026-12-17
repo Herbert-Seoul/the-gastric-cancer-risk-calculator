@@ -20,7 +20,7 @@ from risk_calculator import (
 EXPECTED_RECURRENCE_PCT = {
     "Patient A - Early Stage": 12.8,
     "Patient B - Moderate Stage": 64.1,
-    "Patient C - Advanced Stage": 94.3,
+    "Patient C - Advanced Stage": 92.9,
     "Patient D - Very Advanced": 95.0,
 }
 
